@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>バシャウマ 成功か失敗 当てクイズ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="env,react">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // ─── Inline SVG Icons (lucide-style) ────────────────────
+    const I = {
+      Plus: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14"/></svg>,
+      Trash: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>,
+      Reset: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>,
+      X: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>,
+      Shuffle: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>,
+      ExtLink: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>,
+      Chef: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>,
+      Pencil: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>,
+      Check: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>,
+      XCircle: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>,
+      Upload: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>,
+      Image: (p) => <svg {...p} width={p.size||24} height={p.size||24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>,
+    };
+
+    const STORAGE_KEY = "basyauma_quiz_videos_v3";
+    const STATS_KEY = "basyauma_quiz_stats_v1";
+
+    // バシャウマのショート20本 (※BGM判定は仮設定。実際の動画を見て成功/失敗を修正してください)
+    const SEED_VIDEOS = [
+      { id: "drZLxNzzuNo", result: "success", title: "いなりゃんせを引っ提げ故郷へ" },
+      { id: "WVyg4Uf8o7g", result: "success", title: "いなりを衣にして唐揚げ" },
+      { id: "9kzJw6iy1iw", result: "success", title: "自炊日記が本になりました" },
+      { id: "wM3yyqka4S4", result: "fail",    title: "朝からパニーニを作るフリーター" },
+      { id: "NE8st_2okCw", result: "success", title: "割引惣菜でつくるかつ丼" },
+      { id: "b2EWKb42bco", result: "success", title: "餃子カニ玉" },
+      { id: "zZcXrqftxfs", result: "success", title: "チーズタッいなり" },
+      { id: "r_Y2mAE6jgY", result: "success", title: "麻婆親子" },
+      { id: "jZWYhcm5ssM", result: "success", title: "カレーナポリタン" },
+      { id: "gX9BzEOCn90", result: "success", title: "赤い食材だけのナポリタン" },
+      { id: "eq3zPpbiQMo", result: "success", title: "七宝菜" },
+      { id: "J6wDU_f2dg8", result: "fail",    title: "ニラホットケーキ" },
+      { id: "8qU6yq47CbU", result: "success", title: "カルボナーラにミートソース" },
+      { id: "LlGCzMU4xcs", result: "success", title: "モスバーガー丼" },
+      { id: "rdJO7sEZyFA", result: "success", title: "ギモチリ" },
+      { id: "cZOCoeVgU6Y", result: "success", title: "オムそばロール" },
+      { id: "VINYLa8ESRU", result: "success", title: "ピリ辛油そば" },
+      { id: "B_m6bI3I53Q", result: "success", title: "ジェネリック油そば" },
+      { id: "VqWVnCrfuUg", result: "success", title: "親子丼" },
+      { id: "5dzjieIos90", result: "success", title: "いなりのテリーヌ" },
+    ];
+
+    // ─── Helpers ─────────────────────────────────────────
+    function extractYouTubeId(input) {
+      if (!input) return null;
+      const t = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(t)) return t;
+      const patterns = [
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+      ];
+      for (const re of patterns) {
+        const m = t.match(re);
+        if (m) return m[1];
+      }
+      return null;
+    }
+
+    function fileToDataUrl(file, maxWidth = 720, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const ratio = img.height / img.width;
+            const w = Math.min(img.width, maxWidth);
+            const h = Math.round(w * ratio);
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            try { resolve(canvas.toDataURL("image/jpeg", quality)); }
+            catch (err) { reject(err); }
+          };
+          img.onerror = () => reject(new Error("画像読み込み失敗"));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error("ファイル読み込み失敗"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // localStorage 版 storage helpers
+    function safeGetSync(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function safeSetSync(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) { console.warn("localStorage set failed", e); }
+    }
+
+    // ─── Thumbnail コンポーネント ─────────────────────────
+    function Thumbnail({ id, customThumb = null, quality = "hq", className = "", style = {}, alt = "", useIframe = false }) {
+      if (customThumb) {
+        return <img src={customThumb} alt={alt} className={className} style={{ ...style, objectFit: "cover" }} />;
+      }
+      if (useIframe) {
+        return (
+          <div className={className} style={{ ...style, position: "relative" }}>
+            <iframe
+              src={`https://www.youtube.com/embed/${id}?controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1`}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, pointerEvents: "none" }}
+              loading="lazy"
+              title=""
+              allow=""
+            />
+            <div style={{ position: "absolute", inset: 0, zIndex: 10 }} aria-hidden="true" />
+          </div>
+        );
+      }
+      return <CascadingImage id={id} quality={quality} className={className} style={style} alt={alt} />;
+    }
+
+    function CascadingImage({ id, quality, className, style, alt }) {
+      const [stage, setStage] = useState(0);
+      const urls = useMemo(() => [
+        `https://i.ytimg.com/vi/${id}/${quality}default.jpg`,
+        `https://img.youtube.com/vi/${id}/${quality}default.jpg`,
+        `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+        `https://img.youtube.com/vi/${id}/default.jpg`,
+      ], [id, quality]);
+      useEffect(() => { setStage(0); }, [id]);
+      if (stage >= urls.length) {
+        return (
+          <div className={`flex items-center justify-center ${className}`} style={{ ...style, background: "#2a2118", color: "rgba(245,236,215,0.6)" }}>
+            <div className="text-[9px] font-mono px-1 truncate">{id}</div>
+          </div>
+        );
+      }
+      return (
+        <img src={urls[stage]} alt={alt} loading="lazy" referrerPolicy="no-referrer" className={className} style={style} onError={() => setStage((s) => s + 1)} />
+      );
+    }
+
+    // ─── 演出パーツ ──────────────────────────────────────
+    function Stamp({ kind, show }) {
+      const isSuccess = kind === "success";
+      return (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
+          style={{
+            opacity: show ? 1 : 0,
+            transform: show ? "scale(1) rotate(-12deg)" : "scale(2) rotate(-30deg)",
+            transition: "opacity 200ms ease-out, transform 350ms cubic-bezier(0.34,1.56,0.64,1)",
+          }}>
+          <div className="px-10 py-4 border-[6px] font-black tracking-[0.2em]"
+            style={{
+              fontFamily: '"Shippori Mincho", serif',
+              fontSize: "5rem",
+              color: isSuccess ? "#c4302b" : "#1f3a5f",
+              borderColor: isSuccess ? "#c4302b" : "#1f3a5f",
+              background: "rgba(245,236,215,0.4)",
+              boxShadow: show ? `0 0 0 2px ${isSuccess ? "#c4302b" : "#1f3a5f"}, 8px 8px 0 rgba(0,0,0,0.08)` : "none",
+              textShadow: "1px 1px 0 rgba(0,0,0,0.06)",
+            }}>
+            {isSuccess ? "成功" : "失敗"}
+          </div>
+        </div>
+      );
+    }
+
+    function PaperBackground() {
+      return (
+        <div className="fixed inset-0 -z-10" style={{ background: "radial-gradient(ellipse at top, #f5ecd7 0%, #ebe0c4 70%, #d9c89f 100%)" }}>
+          <div className="absolute inset-0 opacity-[0.18] mix-blend-multiply"
+            style={{ backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.7'/></svg>\")" }} />
+        </div>
+      );
+    }
+
+    // ─── Quiz Card ───────────────────────────────────────
+    function QuizCard({ video, revealed, guess, onGuess, onNext }) {
+      const correct = revealed && guess === video.result;
+      return (
+        <div className="w-full max-w-md mx-auto">
+          <div className="relative bg-[#fdf7e8] border-2 border-[#2a2118] overflow-hidden" style={{ boxShadow: "8px 8px 0 #2a2118" }}>
+            <div className="px-4 py-2 border-b-2 border-[#2a2118] flex items-center justify-between" style={{ background: "#2a2118" }}>
+              <div className="text-[#f5ecd7] text-xs tracking-widest font-bold" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>QUESTION</div>
+              <div className="text-[#c89b3f] text-xs tracking-widest" style={{ fontFamily: '"Shippori Mincho", serif' }}>成功 か 失敗 か</div>
+            </div>
+
+            <div className="relative aspect-video bg-black overflow-hidden">
+              <Thumbnail
+                id={video.id}
+                customThumb={video.customThumb}
+                useIframe={false}
+                quality="hq"
+                className="w-full h-full object-cover"
+                style={{ display: "block" }}
+                alt="basyauma thumbnail"
+              />
+              <Stamp kind={video.result === "success" ? "success" : "fail"} show={revealed} />
+            </div>
+
+            <div className="p-5">
+              {!revealed ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <button onClick={() => onGuess("success")}
+                    className="py-4 border-2 border-[#c4302b] text-[#c4302b] font-black tracking-wider hover:bg-[#c4302b] hover:text-[#f5ecd7] transition-colors"
+                    style={{ fontFamily: '"Shippori Mincho", serif', fontSize: "1.4rem", boxShadow: "4px 4px 0 #c4302b40" }}>
+                    成功
+                  </button>
+                  <button onClick={() => onGuess("fail")}
+                    className="py-4 border-2 border-[#1f3a5f] text-[#1f3a5f] font-black tracking-wider hover:bg-[#1f3a5f] hover:text-[#f5ecd7] transition-colors"
+                    style={{ fontFamily: '"Shippori Mincho", serif', fontSize: "1.4rem", boxShadow: "4px 4px 0 #1f3a5f40" }}>
+                    失敗
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="text-center py-3 border-2"
+                    style={{
+                      borderColor: correct ? "#5a7c3a" : "#8a3a3a",
+                      background: correct ? "#e8edd8" : "#f0d8d8",
+                      fontFamily: '"Shippori Mincho", serif',
+                    }}>
+                    <div className="flex items-center justify-center gap-2 text-xl font-black">
+                      {correct ? (<><I.Check size={22} style={{ color: "#5a7c3a" }} /><span style={{ color: "#5a7c3a" }}>正解！</span></>)
+                               : (<><I.XCircle size={22} style={{ color: "#8a3a3a" }} /><span style={{ color: "#8a3a3a" }}>はずれ…</span></>)}
+                    </div>
+                    {video.title && <div className="text-xs mt-1 text-[#2a2118]/70 px-2">{video.title}</div>}
+                  </div>
+                  <div className="flex gap-2">
+                    <a href={`https://www.youtube.com/shorts/${video.id}`} target="_blank" rel="noopener noreferrer"
+                      className="flex-1 flex items-center justify-center gap-2 py-3 border-2 border-[#2a2118] bg-[#f5ecd7] text-[#2a2118] font-bold hover:bg-[#2a2118] hover:text-[#f5ecd7] transition-colors text-sm"
+                      style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+                      <I.ExtLink size={16} />動画を見る
+                    </a>
+                    <button onClick={onNext}
+                      className="flex-1 flex items-center justify-center gap-2 py-3 border-2 font-bold text-sm"
+                      style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif', background: "#2a2118", color: "#f5ecd7", borderColor: "#2a2118" }}>
+                      次の問題<I.Shuffle size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Empty / Add / List ──────────────────────────────
+    function EmptyState({ onAdd }) {
+      return (
+        <div className="max-w-md mx-auto text-center py-12 px-6">
+          <div className="mx-auto mb-4 text-[#2a2118]"><I.Chef size={56} className="mx-auto" /></div>
+          <h2 className="text-3xl font-black mb-2 text-[#2a2118]" style={{ fontFamily: '"Shippori Mincho", serif' }}>動画を登録しよう</h2>
+          <p className="text-sm text-[#2a2118]/70 mb-6 leading-relaxed" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+            バシャウマのショート動画URLを貼って、<br />
+            BGMを聞いて成功/失敗をラベル付けすると、<br />
+            自分専用のサムネクイズが遊べます。
+          </p>
+          <button onClick={onAdd}
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#c4302b] text-[#f5ecd7] font-black border-2 border-[#2a2118]"
+            style={{ fontFamily: '"Shippori Mincho", serif', boxShadow: "4px 4px 0 #2a2118" }}>
+            <I.Plus size={20} />動画を追加
+          </button>
+        </div>
+      );
+    }
+
+    function AddVideoForm({ onAdd, onCancel }) {
+      const [url, setUrl] = useState("");
+      const [result, setResult] = useState("success");
+      const [title, setTitle] = useState("");
+      const [customThumb, setCustomThumb] = useState(null);
+      const [uploadError, setUploadError] = useState(null);
+      const fileInputRef = useRef(null);
+      const id = extractYouTubeId(url);
+      const valid = !!id;
+
+      async function handleFileChange(e) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        setUploadError(null);
+        try {
+          const dataUrl = await fileToDataUrl(file);
+          setCustomThumb(dataUrl);
+        } catch (err) {
+          setUploadError(err.message || "アップロード失敗");
+        }
+      }
+
+      return (
+        <div className="max-w-md mx-auto">
+          <div className="bg-[#fdf7e8] border-2 border-[#2a2118] p-5" style={{ boxShadow: "8px 8px 0 #2a2118" }}>
+            <h3 className="text-2xl font-black mb-4 text-[#2a2118]" style={{ fontFamily: '"Shippori Mincho", serif' }}>動画を追加</h3>
+
+            <label className="block mb-4">
+              <span className="block text-xs font-bold tracking-widest mb-1 text-[#2a2118]" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>YOUTUBE URL</span>
+              <input type="text" value={url} onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://www.youtube.com/shorts/..."
+                className="w-full px-3 py-2 border-2 border-[#2a2118] bg-[#f5ecd7] text-[#2a2118] focus:outline-none focus:bg-white"
+                style={{ fontFamily: "monospace", fontSize: "0.85rem" }} />
+              {url && !valid && <span className="block mt-1 text-xs text-[#8a3a3a]">※有効なYouTube URLまたはIDを入力してください</span>}
+            </label>
+
+            {valid && (
+              <div className="mb-4">
+                <div className="border-2 border-[#2a2118] aspect-video bg-black overflow-hidden mb-2">
+                  <Thumbnail id={id} customThumb={customThumb} useIframe={false} quality="hq" className="w-full h-full object-cover" style={{ display: "block" }} alt="preview" />
+                </div>
+                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => fileInputRef.current?.click()}
+                    className="flex-1 flex items-center justify-center gap-1 py-2 border-2 border-[#2a2118] bg-[#f5ecd7] text-[#2a2118] text-xs font-bold"
+                    style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+                    <I.Upload size={14} />{customThumb ? "サムネ画像を変更" : "サムネ画像をアップロード"}
+                  </button>
+                  {customThumb && (
+                    <button type="button" onClick={() => setCustomThumb(null)}
+                      className="px-3 py-2 border-2 border-[#2a2118] bg-transparent text-[#2a2118] text-xs"
+                      style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+                      <I.X size={14} />
+                    </button>
+                  )}
+                </div>
+                {uploadError && <div className="text-xs text-[#8a3a3a] mt-1">{uploadError}</div>}
+              </div>
+            )}
+
+            <label className="block mb-4">
+              <span className="block text-xs font-bold tracking-widest mb-1 text-[#2a2118]" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>メモ (任意)</span>
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例: アーリオ・オーリオ・ニコチーノ"
+                className="w-full px-3 py-2 border-2 border-[#2a2118] bg-[#f5ecd7] text-[#2a2118] focus:outline-none focus:bg-white text-sm"
+                style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }} />
+            </label>
+
+            <div className="mb-5">
+              <span className="block text-xs font-bold tracking-widest mb-2 text-[#2a2118]" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>BGM判定</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => setResult("success")} className="py-3 border-2 font-black"
+                  style={{ fontFamily: '"Shippori Mincho", serif', background: result === "success" ? "#c4302b" : "transparent", color: result === "success" ? "#f5ecd7" : "#c4302b", borderColor: "#c4302b" }}>成功</button>
+                <button onClick={() => setResult("fail")} className="py-3 border-2 font-black"
+                  style={{ fontFamily: '"Shippori Mincho", serif', background: result === "fail" ? "#1f3a5f" : "transparent", color: result === "fail" ? "#f5ecd7" : "#1f3a5f", borderColor: "#1f3a5f" }}>失敗</button>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button onClick={onCancel} className="flex-1 py-3 border-2 border-[#2a2118] bg-transparent text-[#2a2118] font-bold" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>キャンセル</button>
+              <button disabled={!valid}
+                onClick={() => {
+                  onAdd({ id, result, title: title.trim(), customThumb });
+                  setUrl(""); setTitle(""); setResult("success"); setCustomThumb(null); setUploadError(null);
+                }}
+                className="flex-1 py-3 border-2 border-[#2a2118] font-bold disabled:opacity-30"
+                style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif', background: "#2a2118", color: "#f5ecd7" }}>
+                追加する
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function VideoList({ videos, onToggle, onDelete, onAdd, onClose, onReset }) {
+      return (
+        <div className="max-w-md mx-auto">
+          <div className="bg-[#fdf7e8] border-2 border-[#2a2118]" style={{ boxShadow: "8px 8px 0 #2a2118" }}>
+            <div className="px-4 py-3 border-b-2 border-[#2a2118] flex items-center justify-between" style={{ background: "#2a2118" }}>
+              <div className="text-[#f5ecd7] font-black tracking-widest" style={{ fontFamily: '"Shippori Mincho", serif' }}>動画一覧 ({videos.length})</div>
+              <button onClick={onClose} className="text-[#f5ecd7] hover:text-[#c89b3f]"><I.X size={20} /></button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto">
+              {videos.length === 0 ? (
+                <div className="p-6 text-center text-sm text-[#2a2118]/60">動画がまだありません</div>
+              ) : videos.map((v) => (
+                <div key={v.id} className="flex items-center gap-3 p-3 border-b border-[#2a2118]/15 last:border-b-0">
+                  <a href={`https://www.youtube.com/shorts/${v.id}`} target="_blank" rel="noopener noreferrer"
+                    className="block w-20 h-12 bg-black flex-shrink-0 overflow-hidden border border-[#2a2118]/30 hover:border-[#c4302b] relative">
+                    <Thumbnail id={v.id} customThumb={v.customThumb} quality="mq" className="w-full h-full object-cover" style={{ display: "block" }} />
+                    {v.customThumb && (
+                      <div className="absolute top-0 right-0 bg-[#c4302b] text-[#f5ecd7] text-[8px] px-1 py-0.5 font-bold">
+                        <I.Image size={8} className="inline" />
+                      </div>
+                    )}
+                  </a>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs truncate text-[#2a2118]" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>{v.title || v.id}</div>
+                    <div className="text-[10px] text-[#2a2118]/50 font-mono">{v.id}</div>
+                  </div>
+                  <button onClick={() => onToggle(v.id)} className="px-2 py-1 text-xs font-black border-2"
+                    style={{ fontFamily: '"Shippori Mincho", serif', color: v.result === "success" ? "#c4302b" : "#1f3a5f", borderColor: v.result === "success" ? "#c4302b" : "#1f3a5f" }}>
+                    {v.result === "success" ? "成功" : "失敗"}
+                  </button>
+                  <button onClick={() => onDelete(v.id)} className="text-[#2a2118]/40 hover:text-[#c4302b]"><I.Trash size={16} /></button>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3 border-t-2 border-[#2a2118] flex gap-2">
+              <button onClick={onReset} className="flex items-center gap-1 px-3 py-2 border-2 border-[#2a2118] bg-transparent text-[#2a2118] text-xs font-bold" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+                <I.Reset size={14} />記録リセット
+              </button>
+              <button onClick={onAdd} className="flex-1 flex items-center justify-center gap-1 py-2 border-2 border-[#2a2118] font-bold text-sm"
+                style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif', background: "#c4302b", color: "#f5ecd7" }}>
+                <I.Plus size={16} />動画を追加
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Main App ────────────────────────────────────────
+    function App() {
+      const [videos, setVideos] = useState([]);
+      const [stats, setStats] = useState({ correct: 0, total: 0 });
+      const [loaded, setLoaded] = useState(false);
+      const [mode, setMode] = useState("play");
+      const [currentId, setCurrentId] = useState(null);
+      const [guess, setGuess] = useState(null);
+      const [revealed, setRevealed] = useState(false);
+
+      // 初期ロード
+      useEffect(() => {
+        let loadedVideos = null;
+        const v = safeGetSync(STORAGE_KEY);
+        if (v) {
+          try {
+            const parsed = JSON.parse(v);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              loadedVideos = parsed;
+            }
+          } catch {}
+        }
+        if (loadedVideos) {
+          // 既存データに SEED の未追加分をマージ (重複は除く)
+          const existingIds = new Set(loadedVideos.map((x) => x.id));
+          const additions = SEED_VIDEOS.filter((x) => !existingIds.has(x.id));
+          setVideos(additions.length > 0 ? [...loadedVideos, ...additions] : loadedVideos);
+        } else {
+          setVideos(SEED_VIDEOS);
+        }
+        const s = safeGetSync(STATS_KEY);
+        if (s) { try { setStats(JSON.parse(s)); } catch {} }
+        setLoaded(true);
+      }, []);
+
+      useEffect(() => { if (loaded) safeSetSync(STORAGE_KEY, JSON.stringify(videos)); }, [videos, loaded]);
+      useEffect(() => { if (loaded) safeSetSync(STATS_KEY, JSON.stringify(stats)); }, [stats, loaded]);
+
+      const currentVideo = useMemo(() => videos.find((v) => v.id === currentId) || null, [videos, currentId]);
+
+      function pickNext() {
+        if (videos.length === 0) { setCurrentId(null); return; }
+        if (videos.length === 1) { setCurrentId(videos[0].id); return; }
+        let next;
+        do { next = videos[Math.floor(Math.random() * videos.length)].id; } while (next === currentId);
+        setCurrentId(next);
+      }
+
+      useEffect(() => {
+        if (!loaded) return;
+        if (videos.length === 0) { setCurrentId(null); return; }
+        if (!currentId || !videos.find((v) => v.id === currentId)) pickNext();
+      }, [videos, loaded]);
+
+      function handleGuess(g) {
+        if (revealed) return;
+        setGuess(g);
+        setRevealed(true);
+        setStats((s) => ({ correct: s.correct + (g === currentVideo.result ? 1 : 0), total: s.total + 1 }));
+      }
+
+      function handleNext() { setGuess(null); setRevealed(false); pickNext(); }
+
+      function addVideo({ id, result, title, customThumb }) {
+        setVideos((vs) => vs.find((v) => v.id === id) ? vs : [...vs, { id, result, title, customThumb }]);
+        setMode("list");
+      }
+
+      function toggleResult(id) {
+        setVideos((vs) => vs.map((v) => v.id === id ? { ...v, result: v.result === "success" ? "fail" : "success" } : v));
+      }
+
+      function deleteVideo(id) {
+        setVideos((vs) => vs.filter((v) => v.id !== id));
+        if (currentId === id) { setGuess(null); setRevealed(false); setCurrentId(null); }
+      }
+
+      function resetStats() { setStats({ correct: 0, total: 0 }); }
+
+      if (!loaded) {
+        return <div className="min-h-screen flex items-center justify-center"><PaperBackground /><div className="text-[#2a2118] text-sm">読み込み中…</div></div>;
+      }
+
+      const accuracy = stats.total === 0 ? 0 : Math.round((stats.correct / stats.total) * 100);
+
+      return (
+        <div className="min-h-screen relative">
+          <PaperBackground />
+          <header className="px-4 pt-6 pb-4 max-w-md mx-auto">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <div className="text-[10px] tracking-[0.4em] text-[#2a2118]/60" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>BASYAUMA THUMBNAIL QUIZ</div>
+                <h1 className="text-2xl font-black text-[#2a2118] leading-tight" style={{ fontFamily: '"Shippori Mincho", serif' }}>
+                  バシャウマ<br /><span className="text-[#c4302b]">成功 か 失敗</span> 当てクイズ
+                </h1>
+              </div>
+              <button onClick={() => setMode(mode === "list" ? "play" : "list")} className="p-2 border-2 border-[#2a2118] bg-[#fdf7e8]" style={{ boxShadow: "3px 3px 0 #2a2118" }}>
+                {mode === "list" ? <I.X size={18} /> : <I.Pencil size={18} />}
+              </button>
+            </div>
+            {videos.length > 0 && (
+              <div className="flex items-center justify-between px-3 py-2 border-2 border-[#2a2118] bg-[#fdf7e8]/60 text-xs" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+                <span className="font-bold text-[#2a2118]">{stats.correct} / {stats.total} 正解</span>
+                <span className="text-[#2a2118]/70">正答率 <span className="font-black text-[#c4302b]">{accuracy}%</span></span>
+                <span className="text-[#2a2118]/70">登録 {videos.length}本</span>
+              </div>
+            )}
+          </header>
+
+          <main className="px-4 pb-12">
+            {mode === "list" && <VideoList videos={videos} onToggle={toggleResult} onDelete={deleteVideo} onAdd={() => setMode("add")} onClose={() => setMode("play")} onReset={resetStats} />}
+            {mode === "add" && <AddVideoForm onAdd={addVideo} onCancel={() => setMode("list")} />}
+            {mode === "play" && (videos.length === 0 ? <EmptyState onAdd={() => setMode("add")} /> : currentVideo ? <QuizCard video={currentVideo} revealed={revealed} guess={guess} onGuess={handleGuess} onNext={handleNext} /> : <div className="text-center text-[#2a2118]/60 py-12">読み込み中…</div>)}
+          </main>
+
+          <footer className="text-center text-[10px] text-[#2a2118]/40 pb-6 px-4" style={{ fontFamily: '"Zen Kaku Gothic New", sans-serif' }}>
+            成功BGM: ケルト曲「Harvest」 / 失敗BGM: 悲しいピアノ
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
