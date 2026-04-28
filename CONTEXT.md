@@ -55,7 +55,7 @@ claude.ai の artifact preview など、画像も iframe もブロックされ�
 
 スキーマを変更したらキーをバンプする (`v1` → `v2` → `v3`)。データ構造を破壊的に変更すると古いユーザーで JSON.parse が失敗するため。現状：
 
-- `basyauma_quiz_videos_v3` — 動画リスト
+- `basyauma_quiz_videos_v4` — 動画リスト
 - `basyauma_quiz_stats_v1` — `{ correct, total }`
 
 ### SEED_VIDEOS マージロジック
@@ -64,13 +64,9 @@ App の初期ロード時 (`useEffect(() => {...}, [])`) で、保存済みデ�
 
 ### BGM判定の信頼性
 
-SEED_VIDEOS の `result` フィールドの大半は **未検証の仮設定**。確実に確認できているのは3本のみ：
+現在の SEED_VIDEOS は `@basyauma/shorts` からランダム抽出した20本で、`result` はすべて仮で `"success"` を入れている。**未検証なので各動画のBGMを聴いて成功/失敗を判定する必要がある**。
 
-- `wM3yyqka4S4` (パニーニ): **失敗**
-- `jZWYhcm5ssM` (カレーナポリタン): **成功**
-- `J6wDU_f2dg8` (ニラホットケーキ): **失敗**
-
-ユーザーが判定の修正を依頼してきたら、`SEED_VIDEOS` の該当エントリの `result` を変更すればOK。**ただし既存ユーザーの localStorage を上書きするわけではない** ので、SEED の修正は新規ユーザーのデフォルトを変えるだけ。既存ユーザーは編集画面で個別に修正してもらう。
+ユーザーが判定の修正を依頼してきたら、`SEED_VIDEOS` の該当エントリの `result` を変更すればOK。**ただし既存ユーザーの localStorage を上書きするわけではない** ので、SEED の修正は新規ユーザーのデフォルトを変えるだけ。既存ユーザーは編集画面で個別に修正してもらう (もしくは破壊的にやり直したいときは `STORAGE_KEY` のバージョンを上げる)。
 
 ### Tailwind について
 

@@ -39,7 +39,7 @@ GitHub Pages にもそのままデプロイ可能（Settings → Pages → Deplo
 
 ## データ構造
 
-`localStorage` の `basyauma_quiz_videos_v3` に動画リストが保存される。
+`localStorage` の `basyauma_quiz_videos_v4` に動画リストが保存される。
 
 ```ts
 type Video = {
@@ -54,7 +54,7 @@ type Video = {
 
 ## 既知の課題 / TODO
 
-- [ ] **BGM判定の検証**: SEED_VIDEOSの判定の大半は仮設定。実際の動画を見て修正が必要。確認済みは「朝からパニーニ(失敗)」「カレーナポリタン(成功)」「ニラホットケーキ(失敗)」の3本のみ。
+- [ ] **BGM判定の検証**: SEED_VIDEOSは @basyauma/shorts からランダム抽出した20本で、`result` はすべて仮で `"success"`。各動画のBGMを聴いて成功/失敗を判定し、修正する必要あり。
 - [ ] **動画の追加**: バシャウマチャンネルから20本以上の追加。
 - [ ] **連続正解コンボ機能**: 連続正解時の演出。
 - [ ] **チャレンジモード**: 10問1セットでタイムアタック。
